@@ -23,10 +23,11 @@
           <i class="fa-solid fa-bars"></i>
         </button>      
   
-        <div id="navbar" class="hidden">
+        <div id="navbar">
           <a class="menuItem" href="#aboutSect">About</a>
           <a class="menuItem" href="">Resume</a>
           <a class="menuItem" href="#projectSect">Projects</a>
+          <a class="menuItem" href="#articleSect">Articles</a>
           <a class="menuItem" href="#contactSect">Contact</a>
         </div>
   
@@ -245,102 +246,17 @@
         <span class="sect-heading">Projects</span>
   
         <div id="projects">
-  
-          <!-- This div is going to be populated dynamically  -->
-          <!-- with javascript and a JSON file -->
-  
-          <div class="project">
-            <img src="image.png" alt="My name is tamilore">
-            <div class="project-info">
-              <h3>title may be too long </h3>
-              <span class='code'>category</span>
-            </div>
-            <div class='project-description'>
-              <h4>Description</h4>
-              ipsum dolor sit amet consectetur adipisicing elit. Dolorem aut, atque autem in quibusdam aliquam id sed beatae deleniti corporis.
-              <a href=''>Demo</a>
-            </div>
-          </div>
-  
-          <div class="project">
-            <img src="image.png" alt="">
-            <div class="project-info">
-              <h3>title</h3>
-              <span class='real'>category</span>
-            </div>
-            <div class='project-description'>
-              <h4>Description</h4>
-              Lorem ipsum dolor sit amet consectetur adipisicing elit. Dolorem aut, atque autem in quibusdam aliquam id sed beatae deleniti corporis.
-              <a href=''>Demo</a>
-            </div>
-          </div>
-  
-          <div class="project">
-            <img src="image.png" alt="">
-            <div class="project-info">
-              <h3>title</h3>
-              <span class='code'>category</span>
-            </div>
-            <div class='project-description'>
-              <h4>Description</h4>
-              Lorem ipsum dolor sit amet consectetur adipisicing elit. Dolorem aut, atque autem in quibusdam aliquam id sed beatae deleniti corporis.
-              <a href=''>Demo</a>
-            </div>
-          </div>
-  
-          <div class="project">
-            <img src="image.png" alt="">
-            <div class="project-info">
-              <h3>title</h3>
-              <span class='real'>category</span>
-            </div>
-            <div class='project-description'>
-              <h4>Description</h4>
-              Lorem ipsum dolor sit amet consectetur adipisicing elit. Dolorem aut, atque autem in quibusdam aliquam id sed beatae deleniti corporis.
-              <a href=''>Demo</a>
-            </div>
-          </div>
-  
-          <div class="project">
-            <img src="image.png" alt="">
-            <div class="project-info">
-              <h3>title</h3>
-              <span class='code'>category</span>
-            </div>
-            <div class='project-description'>
-              <h4>Description</h4>
-              Lorem ipsum dolor sit amet consectetur adipisicing elit. Dolorem aut, atque autem in quibusdam aliquam id sed beatae deleniti corporis.
-              <a href=''>Demo</a>
-            </div>
-          </div>
-  
-          <div class="project">
-            <img src="image.png" alt="">
-            <div class="project-info">
-              <h3>title</h3>
-              <span class='real'>category</span>
-            </div>
-            <div class='project-description'>
-              <h4>Description</h4>
-              Lorem ipsum dolor sit amet consectetur adipisicing elit. Dolorem aut, atque autem in quibusdam aliquam id sed beatae deleniti corporis.
-              <a href=''>Demo</a>
-            </div>
-          </div>
-  
-            <div class="project">
-              <img src="image.png" alt="">
-              <div class="project-info">
-                <h3>title</h3>
-                <span class='real'>category</span>
-              </div>
-              <div class='project-description'>
-                <h4>Description</h4>
-                Lorem ipsum dolor sit amet consectetur adipisicing elit. Dolorem aut, atque autem in quibusdam aliquam id sed beatae deleniti corporis.
-                <a href=''>Demo</a>
-              </div>
-            </div>
+          <p class="section-status">Loading projects...</p>
         </div>
       
+      </section>
+
+      <section id="articleSect">
+        <span class="sect-heading">Articles</span>
+
+        <div id="articles">
+          <p class="section-status">Loading articles...</p>
+        </div>
       </section>
   
       <section id="contactSect">
@@ -348,7 +264,7 @@
           <p>Let's build the world's next unicorn</p>
           <div id="form-message"></div>        
           <div class="form-element">
-            <label htmlFor="fullName">Full Name</label>
+            <label for="contact-name">Full Name</label>
             <input class="form-field"
               id="contact-name"
               name="fullName"
@@ -359,7 +275,7 @@
             <span class="error-message" id="name-err" aria-live="polite"></span>
           </div>
           <div class="form-element">
-            <label htmlFor="email">Email</label>
+            <label for="contact-email">Email</label>
             <input class="form-field"
               id="contact-email"
               name="email"
@@ -370,7 +286,7 @@
             <span class="error-message" id="email-err" aria-live="polite"></span>
           </div>
           <div class="form-element">
-            <label htmlFor="subject">Subject</label>
+            <label for="contact-subject">Subject</label>
             <input class="form-field"
               id="contact-subject"
               name="subject"
@@ -381,7 +297,7 @@
             <span class="error-message" id="subject-err" aria-live="polite"></span>
           </div>
           <div class="form-element">
-            <label htmlFor="message">Message</label>
+            <label for="contact-message">Message</label>
             <textarea class="form-field"
               id="contact-message"
               name="message"
@@ -424,7 +340,7 @@
       </section>
   
       <section id="footer">
-        <small class="copyright">&copy;  Tamilore Muyideen Adebayo 2022</small> <!--insert copyright notes here-->
+        <small class="copyright">&copy; Tamilore Muyideen Adebayo <span id="copyright-year">2026</span></small> <!--insert copyright notes here-->
       </section>  
     </div>
     

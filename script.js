@@ -7,7 +7,7 @@ window.addEventListener("DOMContentLoaded", () => {
 
   let count = 0;
   let startTime = this.performance.now();
-  let duration = 10000; //loader should last at least 10 seconds
+  let duration = 3000; // Reduced to 3 seconds for better UX
 
   //create 100 bars dynamically
   for(let i = 0; i < 100; i++) {
@@ -61,71 +61,311 @@ const navbar = document.getElementById("navbar");
 const menuItem = document.querySelectorAll(".menuItem");
 // const social = document.getElementById("social");
 
-hamburger.addEventListener('click', () => {
-  event.stopPropagation() // stops the document click event from closing the nav menu before it even appears
-  const expanded = hamburger.getAttribute("aria-expanded") === "true";
-  hamburger.setAttribute("aria-expanded", !expanded);
-  navbar.classList.toggle("active");
+function setMenuOpen(isOpen) {
+  navbar.classList.toggle("active", isOpen);
+  hamburger.setAttribute("aria-expanded", String(isOpen));
+  hamburger.innerHTML = isOpen
+    ? '<i class="fa-solid fa-times"></i>'
+    : '<i class="fa-solid fa-bars"></i>';
+}
 
-  hamburger.innerHTML = expanded
-  ? '<i class="fa-solid fa-bars"></i>' 
-  : '<i class="fa-solid fa-times"></i>';
+hamburger.addEventListener("click", (event) => {
+  event.stopPropagation(); // stops the document click event from closing the nav menu before it even appears
+  setMenuOpen(!navbar.classList.contains("active"));
 });
 
 document.addEventListener("click", (event) => {
-  if(!navbar.contains(event.target) && !hamburger.contains(event.target)) {
-    navbar.classList.remove('active');
-    hamburger.innerHTML = '<i class="fa-solid fa-bars"></i>'
+  if (!navbar.contains(event.target) && !hamburger.contains(event.target)) {
+    setMenuOpen(false);
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && navbar.classList.contains("active")) {
+    setMenuOpen(false);
+    hamburger.focus();
   }
 });
 
 //close navbar when a menu item is clicked
-menuItem.forEach(item => {
+menuItem.forEach((item) => {
   item.addEventListener("click", () => {
-    navbar.classList.remove("active");
-    hamburger.innerHTML = '<i class="fa-solid fa-bars"></i>'
-  })
-})
+    setMenuOpen(false);
+  });
+});
 
-//populating the projects section
-const projects = document.getElementById('projects');
+//populating the projects and articles sections
+const projects = document.getElementById("projects");
+const articles = document.getElementById("articles");
+const FALLBACK_IMAGE = "coding.svg";
+
+function isValidHttpUrl(value) {
+  if (typeof value !== "string" || !value.trim()) return false;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function createFallbackImage(src, alt) {
+  const img = document.createElement("img");
+  img.src = src || FALLBACK_IMAGE;
+  img.alt = alt;
+  img.loading = "lazy";
+  img.addEventListener("error", () => {
+    if (!img.dataset.fallbackApplied) {
+      img.dataset.fallbackApplied = "true";
+      img.src = FALLBACK_IMAGE;
+    }
+  });
+  return img;
+}
+
+function createProjectMedia(images, projectName) {
+  const imageList = Array.isArray(images) && images.length > 0 ? images : [FALLBACK_IMAGE];
+  let currentIndex = 0;
+
+  const media = document.createElement("div");
+  media.className = "project-media";
+
+  const img = createFallbackImage(imageList[0], `${projectName} preview`);
+  media.appendChild(img);
+
+  const controls = document.createElement("div");
+  controls.className = "project-gallery-controls";
+
+  const prevBtn = document.createElement("button");
+  prevBtn.type = "button";
+  prevBtn.className = "gallery-btn";
+  prevBtn.setAttribute("aria-label", `Previous image for ${projectName}`);
+  prevBtn.innerHTML = '<i class="fa-solid fa-chevron-left" aria-hidden="true"></i>';
+
+  const counter = document.createElement("span");
+  counter.className = "gallery-counter";
+  counter.textContent = `1 / ${imageList.length}`;
+
+  const nextBtn = document.createElement("button");
+  nextBtn.type = "button";
+  nextBtn.className = "gallery-btn";
+  nextBtn.setAttribute("aria-label", `Next image for ${projectName}`);
+  nextBtn.innerHTML = '<i class="fa-solid fa-chevron-right" aria-hidden="true"></i>';
+
+  if (imageList.length <= 1) {
+    prevBtn.disabled = true;
+    nextBtn.disabled = true;
+  } else {
+    const updateImage = (step) => {
+      currentIndex = (currentIndex + step + imageList.length) % imageList.length;
+      delete img.dataset.fallbackApplied;
+      img.src = imageList[currentIndex];
+      img.alt = `${projectName} preview ${currentIndex + 1} of ${imageList.length}`;
+      counter.textContent = `${currentIndex + 1} / ${imageList.length}`;
+    };
+
+    prevBtn.addEventListener("click", () => updateImage(-1));
+    nextBtn.addEventListener("click", () => updateImage(1));
+  }
+
+  controls.append(prevBtn, counter, nextBtn);
+  media.appendChild(controls);
+
+  return media;
+}
+
+function createActionLink(url, label, iconClass, variantClass) {
+  const linkEl = document.createElement("a");
+  linkEl.className = `project-link ${variantClass}`;
+  linkEl.href = url;
+  linkEl.target = "_blank";
+  linkEl.rel = "noopener noreferrer";
+  linkEl.innerHTML = `<i class="${iconClass}" aria-hidden="true"></i> `;
+  linkEl.appendChild(document.createTextNode(label));
+  return linkEl;
+}
+
+function showSectionStatus(container, message) {
+  container.innerHTML = "";
+  const status = document.createElement("p");
+  status.className = "section-status";
+  status.textContent = message;
+  container.appendChild(status);
+}
+
+function loadJsonSection({ url, key, container, render, emptyMessage, errorMessage }) {
+  if (!container) return;
+  fetch(url)
+    .then((response) => {
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      return response.json();
+    })
+    .then((data) => {
+      const items = Array.isArray(data[key]) ? data[key] : [];
+      if (!items.length) {
+        showSectionStatus(container, emptyMessage);
+        return;
+      }
+      render(items);
+    })
+    .catch((err) => {
+      console.error(`Error loading ${key}:`, err);
+      showSectionStatus(container, errorMessage);
+    });
+}
+
+loadJsonSection({
+  url: "projects-data.json",
+  key: "projects",
+  container: projects,
+  render: projectList,
+  emptyMessage: "No projects to display yet.",
+  errorMessage: "Unable to load projects right now.",
+});
+
+loadJsonSection({
+  url: "articles-data.json",
+  key: "articles",
+  container: articles,
+  render: articleList,
+  emptyMessage: "No articles to display yet.",
+  errorMessage: "Unable to load articles right now.",
+});
 
 function projectList(data) {
   projects.innerHTML = "";
 
-  data.forEach(project => {
-    //destructure the data object passed in
+  data.forEach((project) => {
+    const {
+      images = [],
+      name = "Untitled Project",
+      technologies = [],
+      description = "",
+      link = "",
+      github = "",
+    } = project;
 
-    const { imgpath, title, category, description, link } = project;
+    const card = document.createElement("article");
+    card.className = "project";
 
-    const projectEl = document.createElement('div');
-    projectEl.classList.add("project");
+    card.appendChild(createProjectMedia(images, name));
 
-    projectEl.innerHTML = `
-    <img src="${imgpath}" alt="${title}">
-    <div class="project-info">
-        <h3>${title}</h3>
-        <span class='${getClassByCategory(category)}'>${category}</span>
-    </div>
-    <div class='project-description'>
-        <h4>Description</h4>
-        ${description}
-        <a href='${link}'>Demo</a>
-    </div>
-  `;
+    const body = document.createElement("div");
+    body.className = "project-body";
 
-  projects.appendChild(projectEl);
+    const header = document.createElement("div");
+    header.className = "project-info";
+
+    const title = document.createElement("h3");
+    title.textContent = name;
+    header.appendChild(title);
+
+    if (isValidHttpUrl(link)) {
+      const statusBadge = document.createElement("span");
+      statusBadge.className = "project-badge";
+      statusBadge.textContent = "Live";
+      header.appendChild(statusBadge);
+    }
+
+    const desc = document.createElement("p");
+    desc.className = "project-description";
+    desc.textContent = description;
+
+    body.append(header, desc);
+
+    if (Array.isArray(technologies) && technologies.length > 0) {
+      const techList = document.createElement("ul");
+      techList.className = "project-tech";
+      techList.setAttribute("aria-label", `${name} technologies`);
+
+      technologies.forEach((tech) => {
+        const item = document.createElement("li");
+        item.textContent = tech;
+        techList.appendChild(item);
+      });
+
+      body.appendChild(techList);
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "project-links";
+
+    if (isValidHttpUrl(link)) {
+      actions.appendChild(
+        createActionLink(link, "Live Demo", "fa-solid fa-arrow-up-right-from-square", "project-link--primary")
+      );
+    }
+
+    if (isValidHttpUrl(github)) {
+      actions.appendChild(
+        createActionLink(github, "Source Code", "fa-brands fa-github", "project-link--secondary")
+      );
+    }
+
+    if (actions.children.length > 0) {
+      body.appendChild(actions);
+    }
+
+    card.appendChild(body);
+    projects.appendChild(card);
   });
 }
 
-function getClassByCategory(category) {
-  if(category == "code along") {
-    return "code";
-  } else if(category == "real project") {
-    return "real";
-  } else {
-    return "";
-  }
+function articleList(data) {
+  articles.innerHTML = "";
+
+  data.forEach((article) => {
+    const {
+      image = "",
+      title = "Untitled Article",
+      author = "",
+      summary = "",
+      url = "",
+    } = article;
+
+    const card = document.createElement("article");
+    card.className = "article";
+
+    const media = document.createElement("div");
+    media.className = "article-media";
+    media.appendChild(createFallbackImage(image, `${title} cover image`));
+    card.appendChild(media);
+
+    const body = document.createElement("div");
+    body.className = "article-body";
+
+    const heading = document.createElement("h3");
+    heading.className = "article-title";
+    heading.textContent = title;
+    body.appendChild(heading);
+
+    if (author) {
+      const authorEl = document.createElement("p");
+      authorEl.className = "article-author";
+      authorEl.innerHTML = '<i class="fa-solid fa-pen-nib" aria-hidden="true"></i> ';
+      authorEl.appendChild(document.createTextNode(author));
+      body.appendChild(authorEl);
+    }
+
+    const summaryEl = document.createElement("p");
+    summaryEl.className = "article-summary";
+    summaryEl.textContent = summary;
+    body.appendChild(summaryEl);
+
+    if (isValidHttpUrl(url)) {
+      const actions = document.createElement("div");
+      actions.className = "article-links";
+      actions.appendChild(
+        createActionLink(url, "Read More", "fa-solid fa-arrow-up-right-from-square", "project-link--primary")
+      );
+      body.appendChild(actions);
+    }
+
+    card.appendChild(body);
+    articles.appendChild(card);
+  });
 }
 
 //typewriter effect
@@ -148,3 +388,9 @@ function typewriter() {
 }
 
 typewriter();
+
+// Dynamic copyright year
+const copyrightYear = document.getElementById("copyright-year");
+if (copyrightYear) {
+  copyrightYear.textContent = new Date().getFullYear();
+}

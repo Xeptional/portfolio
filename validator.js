@@ -4,7 +4,7 @@ form.setAttribute('novalidate', true);
 
 
 form.addEventListener('blur', e => {
-  var error = hasError(e.target);
+  const error = hasError(e.target);
 
   if(error) {
     showError(e.target, error);;
@@ -14,10 +14,10 @@ form.addEventListener('blur', e => {
   removeError(e.target);
 }, true);
 
-var hasError = (field) => {
+const hasError = (field) => {
   if(field.type === 'button') return;
 
-  var validity = field.validity;
+  const validity = field.validity;
   if(validity.valid) return;
 
   if(validity.valueMissing) {
@@ -33,12 +33,12 @@ var hasError = (field) => {
   return "The value you entered for this field is invalid";
 }
 
-var showError = (field, error) => {
+const showError = (field, error) => {
   field.classList.add('error');
 
   if(!field.id) return;
 
-  var fieldErr = document.querySelector(`#${field.id} + span.error-message`);
+  const fieldErr = document.querySelector(`#${field.id} + span.error-message`);
 
   field.setAttribute('aria-describedby', fieldErr.id);
 
@@ -46,13 +46,13 @@ var showError = (field, error) => {
   fieldErr.classList.add('active');
 }
 
-var removeError = (field) => {
+const removeError = (field) => {
   field.classList.remove('error');
   field.removeAttribute('aria-describedby');
 
   if(!field.id) return;
 
-  var fieldErr = document.querySelector(`#${field.id} + span.error-message`);
+  const fieldErr = document.querySelector(`#${field.id} + span.error-message`);
   if(!fieldErr) return;
   
   fieldErr.innerHTML = "";
@@ -60,26 +60,25 @@ var removeError = (field) => {
 }
 
 form.addEventListener('submit', (e) => {
-  var fields = e.target.elements;
+  const fields = e.target.elements;
 
-  var error, hasErrors;
+  let hasErrors = false;
 
-  for(var i = 0; i < fields.length; i++) {
-    error = hasError(fields[i]);
+  for(let i = 0; i < fields.length; i++) {
+    const error = hasError(fields[i]);
 
     if(error) {
       showError(fields[i], error);
 
       if(!hasErrors) {
-        hasErrors = fields[i];
+        fields[i].focus();
+        hasErrors = true;
       }
     }
   }
 
   if(hasErrors) {
     e.preventDefault();
-    hasErrors.focus();
   }
 
-  //include HTTP method or AHAX submit process here.
 }, false);
