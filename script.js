@@ -98,6 +98,11 @@ menuItem.forEach((item) => {
 const projects = document.getElementById("projects");
 const articles = document.getElementById("articles");
 const FALLBACK_IMAGE = "coding.svg";
+// Hashnode retired free GraphQL API access (gql.hashnode.com now requires a Pro plan),
+// so live articles are fetched automatically from the publication's RSS feed.
+const HASHNODE_RSS_URL = "https://exceptional-ly.hashnode.dev/rss.xml";
+const RSS2JSON_ENDPOINT = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(HASHNODE_RSS_URL)}`;
+const MICROLINK_ENDPOINT = "https://api.microlink.io/?url=";
 
 function isValidHttpUrl(value) {
   if (typeof value !== "string" || !value.trim()) return false;
@@ -193,46 +198,91 @@ function showSectionStatus(container, message) {
   container.appendChild(status);
 }
 
-function loadJsonSection({ url, key, container, render, emptyMessage, errorMessage }) {
-  if (!container) return;
-  fetch(url)
-    .then((response) => {
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
-      return response.json();
-    })
-    .then((data) => {
-      const items = Array.isArray(data[key]) ? data[key] : [];
-      if (!items.length) {
-        showSectionStatus(container, emptyMessage);
-        return;
-      }
-      render(items);
-    })
-    .catch((err) => {
-      console.error(`Error loading ${key}:`, err);
-      showSectionStatus(container, errorMessage);
-    });
+function stripHtml(value) {
+  if (typeof value !== "string" || !value.trim()) return "";
+  const doc = new DOMParser().parseFromString(value, "text/html");
+  return (doc.body.textContent || "").replace(/\s+/g, " ").trim();
 }
 
-loadJsonSection({
-  url: "projects-data.json",
-  key: "projects",
-  container: projects,
-  render: projectList,
-  emptyMessage: "No projects to display yet.",
-  errorMessage: "Unable to load projects right now.",
-});
+async function fetchJson(url) {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`);
+  }
+  return response.json();
+}
 
-loadJsonSection({
-  url: "articles-data.json",
-  key: "articles",
-  container: articles,
-  render: articleList,
-  emptyMessage: "No articles to display yet.",
-  errorMessage: "Unable to load articles right now.",
-});
+async function loadProjects() {
+  if (!projects) return;
+  try {
+    const data = await fetchJson("projects-data.json");
+    const items = Array.isArray(data.projects) ? data.projects : [];
+    if (!items.length) {
+      showSectionStatus(projects, "No projects to display yet.");
+      return;
+    }
+    projectList(items);
+  } catch (err) {
+    console.error("Error loading projects:", err);
+    showSectionStatus(projects, "Unable to load projects right now.");
+  }
+}
+
+async function resolveArticleCoverImage(articleUrl, imgEl) {
+  if (!isValidHttpUrl(articleUrl)) return;
+  try {
+    const result = await fetchJson(`${MICROLINK_ENDPOINT}${encodeURIComponent(articleUrl)}`);
+    const coverUrl = result?.data?.image?.url;
+    if (isValidHttpUrl(coverUrl)) {
+      delete imgEl.dataset.fallbackApplied;
+      imgEl.src = coverUrl;
+    }
+  } catch {
+    // Keep the initial feed/fallback image if metadata lookup fails.
+  }
+}
+
+async function loadHashnodeArticles() {
+  if (!articles) return;
+  try {
+    const data = await fetchJson(RSS2JSON_ENDPOINT);
+    if (data.status !== "ok") {
+      throw new Error(data.message || "RSS feed request failed");
+    }
+
+    const rawItems = Array.isArray(data.items) ? data.items : [];
+    if (!rawItems.length) {
+      showSectionStatus(articles, "No articles to display yet.");
+      return;
+    }
+
+    const feedLogo = isValidHttpUrl(data.feed?.image) ? data.feed.image : FALLBACK_IMAGE;
+    const mapped = rawItems.map((item) => {
+      const directImage = isValidHttpUrl(item.thumbnail)
+        ? item.thumbnail
+        : isValidHttpUrl(item.enclosure?.link)
+          ? item.enclosure.link
+          : "";
+
+      return {
+        title: item.title || "Untitled Article",
+        author: item.author || "",
+        summary: stripHtml(item.description || ""),
+        image: directImage || feedLogo,
+        needsCoverLookup: !directImage,
+        url: item.link || "",
+      };
+    });
+
+    articleList(mapped);
+  } catch (err) {
+    console.error("Error loading articles:", err);
+    showSectionStatus(articles, "Unable to load articles right now.");
+  }
+}
+
+loadProjects();
+loadHashnodeArticles();
 
 function projectList(data) {
   projects.innerHTML = "";
@@ -323,6 +373,7 @@ function articleList(data) {
       author = "",
       summary = "",
       url = "",
+      needsCoverLookup = false,
     } = article;
 
     const card = document.createElement("article");
@@ -330,8 +381,13 @@ function articleList(data) {
 
     const media = document.createElement("div");
     media.className = "article-media";
-    media.appendChild(createFallbackImage(image, `${title} cover image`));
+    const imgEl = createFallbackImage(image, `${title} cover image`);
+    media.appendChild(imgEl);
     card.appendChild(media);
+
+    if (needsCoverLookup && isValidHttpUrl(url)) {
+      resolveArticleCoverImage(url, imgEl);
+    }
 
     const body = document.createElement("div");
     body.className = "article-body";
